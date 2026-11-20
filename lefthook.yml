@@ -23,10 +23,12 @@ pre-commit:
       run: nixpkgs-fmt {staged_files}
     ts-lint:
       glob: "*.{ts,tsx}"
+      exclude: "**/build/**"
       root: "products/userale/"
       run: pnpm eslint {staged_files}
     ts-fmt:
       glob: "*.{ts,tsx,js,jsx,json,css,md}"
+      exclude: "**/build/**"
       root: "products/userale/"
       run: pnpm prettier --check {staged_files}
     distill-lint:
