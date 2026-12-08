@@ -333,6 +333,10 @@ export function attachHandlers(config: Configuration): boolean {
       self.addEventListener(
         ev,
         function (e) {
+          // A capture listener on window also sees every element's focus and
+          // blur on the way down; the document listener already logs those.
+          // Window load targets the document, so it passes too.
+          if (e.target !== self && e.target !== document) return;
           packageLog(e, function () {
             return { window: true };
           });

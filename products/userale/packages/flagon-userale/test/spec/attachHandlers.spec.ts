@@ -33,6 +33,7 @@ import {
 import { Events } from "@/types";
 import { Configuration } from "@/configure";
 import { packageLog } from "@/packageLogs";
+import * as packageLogs from "@/packageLogs";
 
 const config = Configuration.getInstance();
 
@@ -100,6 +101,28 @@ describe("attachHandlers", () => {
     expect(missingWindowEvents.length).toBe(0);
 
     done();
+  });
+
+  // Regression: focus/blur listen on document (element focus) and on window
+  // (window focus), both in the capture phase. A window capture listener also
+  // sees every element's focus on its way down, so each was logged twice.
+  it("logs element and window focus/blur once each", () => {
+    jest.restoreAllMocks();
+    const spy = jest
+      .spyOn(packageLogs, "packageLog")
+      .mockImplementation(() => true);
+    attachHandlers(config);
+    const logged = () => spy.mock.calls.map(([e]) => (e as Event).type);
+
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    button.dispatchEvent(new FocusEvent("focus"));
+    button.dispatchEvent(new FocusEvent("blur"));
+    expect(logged()).toEqual(["focus", "blur"]);
+
+    window.dispatchEvent(new FocusEvent("focus"));
+    window.dispatchEvent(new FocusEvent("blur"));
+    expect(logged()).toEqual(["focus", "blur", "focus", "blur"]);
   });
 
   it("debounces bufferedEvents", (done) => {
