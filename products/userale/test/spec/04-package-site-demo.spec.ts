@@ -37,6 +37,10 @@ test.describe("Website interactive UserALE 2.5 demo (site/_includes/useralejsDem
 
     await page.goto("./site-demo");
 
+    // Autostart attaches handlers on a timer after load, then logs a custom
+    // "load"; interactions before that are not captured.
+    await expect(page.locator("#log-feed")).toContainText('"type": "load"');
+
     // 1. Verify UserALE 2.5 global and wire-format helpers are exposed
     const hasHelpers = await page.evaluate(() => {
       const u = (window as any).userale;
