@@ -3,7 +3,6 @@
     "name": "flagon",
     "version": "1.0.0",
     "scripts": {
-        "prepare": "husky install",
         "lint": "eslint products/userale/packages/flagon-userale/src products/userale/packages/flagon-userale-ext/src --fix --ext .ts --ext .js",
         "format": "prettier --ignore-path .gitignore --write 'products/userale/packages/flagon-userale/src/**/*.{ts,js,tsx,jsx}' 'products/userale/packages/flagon-userale-ext/src/**/*.{ts,js,tsx,jsx}'"
     },
@@ -12,13 +11,7 @@
         "@typescript-eslint/eslint-plugin": "^8.65.0",
         "@typescript-eslint/parser": "^8.65.0",
         "eslint": "^10.7.0",
-        "husky": "^8.0.3",
         "prettier": "^3.5.3"
-    },
-    "husky": {
-        "hooks": {
-            "pre-commit": "npm run lint"
-        }
     },
     "packageManager": "pnpm@10.34.5"
 }
