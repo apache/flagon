@@ -1532,7 +1532,7 @@
   }
 
   // package.json
-  var version = "2.4.0";
+  var version = "2.5.0";
 
   // src/utils/auth/index.ts
   var authCallback = null;
@@ -2051,7 +2051,7 @@
       key: "telemetry.sdk.language",
       value: { stringValue: "webjs" }
     });
-    const sdkVersion = typeof first.useraleVersion === "string" && first.useraleVersion || config?.useraleVersion || "2.4.0";
+    const sdkVersion = typeof first.useraleVersion === "string" && first.useraleVersion || config?.useraleVersion || version;
     pushStringAttr(attrs, "telemetry.sdk.version", sdkVersion);
     pushStringAttr(attrs, "user_agent.original", first.userAgent);
     const browserObj = first.browser;
@@ -2166,7 +2166,7 @@
   }
   function toOtlpExportLogsServiceRequest(logs2, config) {
     const first = logs2[0] ?? {};
-    const scopeVersion = typeof first.useraleVersion === "string" && first.useraleVersion || config?.useraleVersion || "2.4.0";
+    const scopeVersion = typeof first.useraleVersion === "string" && first.useraleVersion || config?.useraleVersion || version;
     return {
       resourceLogs: [
         {

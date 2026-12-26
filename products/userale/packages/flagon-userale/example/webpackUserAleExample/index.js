@@ -29,7 +29,7 @@ const changeMe = "me";
 userale.options({
   userId: changeMe,
   url: "http://localhost:8000/",
-  toolVersion: "2.4.0",
+  toolVersion: "2.5.0",
   logDetails: true,
   toolName: "Apache UserALE Example (Custom)",
   logCountThreshold: 1,

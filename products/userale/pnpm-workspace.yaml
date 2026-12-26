@@ -26,3 +26,5 @@ allowBuilds:
   lmdb: true
   msgpackr-extract: true
   sharp: true
+overrides:
+  '@mischnic/json-sourcemap@0.1.1>@lezer/lr': '1.4.13'

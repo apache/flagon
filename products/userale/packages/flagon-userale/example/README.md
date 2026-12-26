@@ -126,7 +126,7 @@ Open `index.html` (or [`http://localhost:8000`](http://localhost:8000)) and inte
     userId: "example-user",
     toolVersion: "2.5.0",
     toolName: "Apache UserALE Example",
-    useraleVersion: "2.4.0",
+    useraleVersion: "2.5.0",
   },
 ];
 ```

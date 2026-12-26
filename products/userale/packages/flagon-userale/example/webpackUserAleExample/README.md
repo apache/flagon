@@ -80,7 +80,7 @@ Interact with the example page and you will see logs propagating in the terminal
     userId: "me",
     toolVersion: "next",
     toolName: "Webpack Example",
-    useraleVersion: "2.4.0",
+    useraleVersion: "2.5.0",
   },
 ];
 ```
