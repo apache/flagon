@@ -17,6 +17,7 @@
 
 import type { Configuration } from "@/configure";
 import type { Logging } from "@/types";
+import { version as userAleVersion } from "../../package.json";
 import { HttpJsonExporter } from "./http-json";
 
 export interface OtlpKeyValue {
@@ -339,7 +340,7 @@ export function buildOtlpResourceAttributes(
   const sdkVersion =
     (typeof first.useraleVersion === "string" && first.useraleVersion) ||
     config?.useraleVersion ||
-    "2.4.0";
+    userAleVersion;
   pushStringAttr(attrs, "telemetry.sdk.version", sdkVersion);
 
   pushStringAttr(attrs, "user_agent.original", first.userAgent);
@@ -546,7 +547,7 @@ export function toOtlpExportLogsServiceRequest(
   const scopeVersion =
     (typeof first.useraleVersion === "string" && first.useraleVersion) ||
     config?.useraleVersion ||
-    "2.4.0";
+    userAleVersion;
 
   return {
     resourceLogs: [

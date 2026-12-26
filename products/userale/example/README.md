@@ -127,7 +127,7 @@ Open [`http://localhost:8000`](http://localhost:8000) (or interact with your ins
     userId: "example-user",
     toolVersion: "2.5.0",
     toolName: "Apache UserALE Example",
-    useraleVersion: "2.4.0",
+    useraleVersion: "2.5.0",
   },
 ];
 ```

@@ -151,8 +151,12 @@ else
   export GPG_TTY GPG_AGENT_INFO
 fi
 
+# Locate GPG binary portably
+GPG_BIN=$(command -v gpg2 || command -v gpg || true)
+[ -n "${GPG_BIN}" ] || fail "Could not find gpg2 or gpg on PATH"
+
 # A GPG no-op, but causes the password request to happen. It should then be cached by gpg-agent.
-gpg2 -o /dev/null --sign /dev/null
+"${GPG_BIN}" -o /dev/null --sign /dev/null
 
 # Discover submodules
 # submodules="$( perl -n -e 'if ($_ =~ /path += +(.*)$/) { print $1."\n" }' < .gitmodules )"
@@ -170,7 +174,7 @@ mkdir -p "${src_staging_dir}"
 
 # exclude: 
 # * docs (which isn't part of the release, and adding license headers to js files is cumbersome)
-rsync -rtp --exclude '.git*' --exclude 'userale-docs/' --exclude 'node_modules/' . "${staging_dir}/${release_name}-src"
+rsync -rtp --exclude '.git*' --exclude 'userale-docs/' --exclude 'node_modules/' --exclude '.venv/' --exclude 'playwright-report/' --exclude 'test-results/' --exclude 'blob-report/' --exclude '.plasmo/' --exclude 'graphify-out/' --exclude 'site/_site/' --exclude '*.tsbuildinfo' --exclude '.test-dist/' --exclude 'scripts/apache-flagon-*' . "${staging_dir}/${release_name}-src"
 
 rm -rf "${artifact_dir}"
 mkdir -p "${artifact_dir}"
@@ -209,8 +213,15 @@ mkdir -p "${bin_staging_dir}/${release_name}-bin"
 
 cp -R "${built_dir}/"* "${bin_staging_dir}/${release_name}-bin"
 
-# copy in the LICENSE, README and NOTICE
-cp "${src_staging_dir}/README.md" "${bin_staging_dir}/${release_name}-bin"
+# copy in the LICENSE, README, CHANGELOG and NOTICE
+if [ -f "${src_staging_dir}/products/userale/packages/flagon-userale/README.md" ]; then
+    cp "${src_staging_dir}/products/userale/packages/flagon-userale/README.md" "${bin_staging_dir}/${release_name}-bin"
+else
+    cp "${src_staging_dir}/README.md" "${bin_staging_dir}/${release_name}-bin"
+fi
+if [ -f "${src_staging_dir}/products/userale/packages/flagon-userale/CHANGELOG.md" ]; then
+    cp "${src_staging_dir}/products/userale/packages/flagon-userale/CHANGELOG.md" "${bin_staging_dir}/${release_name}-bin"
+fi
 cp "${src_staging_dir}/LICENSE" "${bin_staging_dir}/${release_name}-bin"
 cp "${src_staging_dir}/NOTICE" "${bin_staging_dir}/${release_name}-bin"
 
@@ -228,8 +239,8 @@ which sha256sum >/dev/null || alias sha256sum='shasum -a 256' && shopt -s expand
 
 ( cd "${artifact_dir}" &&
     for a in *.tar.gz *.zip; do
-        gpg2 --print-md SHA512 "${a}" > "${a}.sha512"
-        gpg2 --armor --output "${a}.asc" --detach-sig "${a}"
+        "${GPG_BIN}" --print-md SHA512 "${a}" > "${a}.sha512"
+        "${GPG_BIN}" --armor --output "${a}.asc" --detach-sig "${a}"
     done
 )
 
@@ -253,5 +264,5 @@ echo "The release is done - here is what has been created:"
 ls "${artifact_dir}"
 echo "You can find these files in: ${artifact_dir}"
 echo "The git commit IDs for the voting emails are:"
-echo -n "incubator-flagon-userale: " && git rev-parse HEAD
+echo -n "apache-flagon: " && git rev-parse HEAD
 git submodule --quiet foreach 'echo -n "${name}: " && git rev-parse HEAD'

@@ -55,10 +55,15 @@ detect_version() {
       SED_EXTENDED='-E'
     fi; 
 
-    current_version=`grep -m 1 "\"version\"" package.json | sed ${SED_EXTENDED} 's/^ *//;s/.*: *"//;s/",?//'`
+    version_file="package.json"
+    if [ -f "products/userale/packages/flagon-userale/package.json" ]; then
+      version_file="products/userale/packages/flagon-userale/package.json"
+    fi
+
+    current_version=`grep -m 1 "\"version\"" "${version_file}" | sed ${SED_EXTENDED} 's/^ *//;s/.*: *"//;s/",?//'`
 
     if [ ! "$current_version" ]; then
-      echo "Error: Cannot find \"version\" in package.json" >&2;
+      echo "Error: Cannot find \"version\" in ${version_file}" >&2;
       exit 1;
     else
       echo $current_version ;
@@ -67,5 +72,5 @@ detect_version() {
 
 ###############################################################################
 assert_in_project_root() {
-    [ -d .git ] || fail Must run in userale project root directory
+    [ -d .git ] || fail Must run in Apache Flagon project root directory
 }

@@ -20,10 +20,15 @@
 Changelog
 =========
 
-Apache Flagon UserALE.js (Unreleased)
+Apache Flagon UserALE.js 2.5.0 (2026-12-25)
 -------------------------------
 
 - [Closed Tickets](https://github.com/apache/flagon/issues)
+  - Programmatic `createUserAle()` factory for isolated/multi-instance instrumentation, opt-in `PrivacyOptions`, and replay/exporter hardening (#225)
+  - Strictly side-effect-free `flagon-userale/manual` entrypoint, storage opt-out, lifecycle cleanup, and clean ESM/DTS build outputs (#224)
+  - Fixed duplicate `focus`/`blur` event logging on elements (#267)
+  - Browser extension security hardening: OAuth `state` CSRF validation, HTTPS `issuerUrl` enforcement, and allowlist/logging hardening (#221)
+  - CI and release tooling hardening: pinned GitHub Actions with minimal permissions, removed unused root `husky` config and duplicate `pnpm` devDependency, pinned `@lezer/lr` override for Plasmo builds, and updated monorepo release scripts (#222, #258)
   - Pluggable `LogExporter` interface (`registerExporter`, `createExporter`, `exporter`, `exporterType`, `exporterFormat`) supporting `'http-json'` (`'v2-json'`), `'otlp'` (`'otlp-json'`), `'proto-json'`, and `'websocket'` formats (#139)
   - Native OpenTelemetry OTLP/JSON log exporter (`OtlpJsonExporter`, `toOtlpExportLogsServiceRequest`) with `Resource` attribute hoisting, nanosecond `BigInt` timestamps, OTel Event semantic naming (`eventName` / `event.name`), structured `kvlistValue` body, and W3C TraceContext (`traceId`, `spanId`) correlation (#140)
   - OpenTelemetry JS SDK bridge exporter (`OtelSdkExporter`) for apps already running `@opentelemetry/sdk-logs` (#140)
