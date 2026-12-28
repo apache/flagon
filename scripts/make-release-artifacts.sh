@@ -106,6 +106,11 @@ if [ -z "$rc_suffix" ]; then
     fail Specifying the RC number is required
 else
     artifact_name=${release_name}
+    if [[ "$rc_suffix" =~ ^[0-9]+$ ]]; then
+        rc_dir_name=$(printf "%s-RC-%02d" "${release_name}" "$((10#${rc_suffix}))")
+    else
+        rc_dir_name="${release_name}-RC-${rc_suffix}"
+    fi
 fi
 
 userale_dir=$( pwd )
@@ -114,70 +119,53 @@ trap 'rm -rf "${working_dir}"' EXIT
 staging_dir="${working_dir}/source"
 src_staging_dir="${staging_dir}/${release_name}-src"
 bin_staging_dir="${working_dir}/bin"
-artifact_dir="${release_script_dir}/${artifact_name}"
+artifact_dir="${release_script_dir}/${rc_dir_name}"
 
 echo "The version is ${current_version}"
-echo "The rc suffix is rc${rc_suffix}"
+echo "The rc directory is ${rc_dir_name}"
 echo "The release name is ${release_name}"
 echo "The artifact name is ${artifact_name}"
 echo "The artifact directory is ${artifact_dir}"
-if [ -z "${dry_run}" -a ! -z "${APACHE_DIST_SVN_DIR}" ] ; then
-  echo "The artifacts will be copied to ${APACHE_DIST_SVN_DIR} and readied for commit"
+if [ -z "${dry_run}" ] && [ -n "${APACHE_DIST_SVN_DIR}" ] ; then
+  echo "The artifacts will be copied to ${APACHE_DIST_SVN_DIR}/${rc_dir_name} and readied for commit"
 else
   echo "The artifacts will not be copied into a Subversion working copy"
 fi
 echo "The working directory is ${working_dir}"
 echo ""
 confirm "Is this information correct? [y/N]" || exit
-echo ""
-echo "WARNING! This script will run 'git clean -dxf' to remove ALL files that are not under Git source control."
-echo "This includes build artifacts and all uncommitted local files and directories."
-echo "If you want to check what will happen, answer no and run 'git clean -dxn' to dry run."
-echo ""
-confirm || exit
-if [ -z "${dry_run}" ]; then
+if [ -z "${dry_run}" ] && [ -n "${APACHE_DIST_SVN_DIR}" ]; then
     echo ""
-    echo "This script will cause uploads to be made to a staging repository on the Apache Nexus server."
-    echo ""
-    confirm "Shall I continue?  [y/N]" || exit
-fi
-
-# Set up GPG agent
-if [ ! -z "${GPG_AGENT_INFO}" ]; then
-  echo "GPG_AGENT_INFO set; assuming gpg-agent is running correctly."
-else
-  eval $(gpg-agent --daemon --no-grab --write-env-file $HOME/.gpg-agent-info)
-  GPG_TTY=$(tty)
-  export GPG_TTY GPG_AGENT_INFO
+    confirm "Stage signed artifacts into ${APACHE_DIST_SVN_DIR}/${rc_dir_name}? [y/N]" || exit
 fi
 
 # Locate GPG binary portably
 GPG_BIN=$(command -v gpg2 || command -v gpg || true)
-[ -n "${GPG_BIN}" ] || fail "Could not find gpg2 or gpg on PATH"
 
-# A GPG no-op, but causes the password request to happen. It should then be cached by gpg-agent.
-"${GPG_BIN}" -o /dev/null --sign /dev/null
-
-# Discover submodules
-# submodules="$( perl -n -e 'if ($_ =~ /path += +(.*)$/) { print $1."\n" }' < .gitmodules )"
-# modules=". ${submodules}"
-
-###############################################################################
-# Clean the workspace
-# for module in ${modules}; do ( cd $module && git clean -dxf ); done
+if [ -z "${dry_run}" ]; then
+    [ -n "${GPG_BIN}" ] || fail "Could not find gpg2 or gpg on PATH"
+    export GPG_TTY=$(tty 2>/dev/null || true)
+    if command -v gpgconf >/dev/null 2>&1; then
+        gpgconf --launch gpg-agent || true
+    fi
+    # A GPG no-op, but causes the password request to happen. It should then be cached by gpg-agent.
+    "${GPG_BIN}" -o /dev/null --sign /dev/null
+else
+    echo "Dry run (-n): skipping GPG signing and SVN staging."
+fi
 
 ###############################################################################
 # Source release
 echo "Creating source release folder called ${src_staging_dir} for ${release_name}"
 set -x
-mkdir -p "${src_staging_dir}"
-
-# exclude: 
-# * docs (which isn't part of the release, and adding license headers to js files is cumbersome)
-rsync -rtp --exclude '.git*' --exclude 'userale-docs/' --exclude 'node_modules/' --exclude '.venv/' --exclude 'playwright-report/' --exclude 'test-results/' --exclude 'blob-report/' --exclude '.plasmo/' --exclude 'graphify-out/' --exclude 'site/_site/' --exclude '*.tsbuildinfo' --exclude '.test-dist/' --exclude 'scripts/apache-flagon-*' . "${staging_dir}/${release_name}-src"
+mkdir -p "${staging_dir}"
+git archive --format=tar --prefix="${release_name}-src/" HEAD | tar -xf - -C "${staging_dir}"
 
 rm -rf "${artifact_dir}"
 mkdir -p "${artifact_dir}"
+if [ -f "${src_staging_dir}/products/userale/packages/flagon-userale/CHANGELOG.md" ]; then
+    cp "${src_staging_dir}/products/userale/packages/flagon-userale/CHANGELOG.md" "${artifact_dir}/CHANGELOG.md"
+fi
 set +x
 echo "Creating artifact ${artifact_dir}/${artifact_name}-src.tar.gz and .zip"
 set -x
@@ -194,10 +182,10 @@ mkdir -p "${bin_staging_dir}"
 
 # Perform the build
 if [ -f "${src_staging_dir}/products/userale/package.json" ]; then
-    ( cd "${src_staging_dir}/products/userale" && pnpm install && pnpm build && pnpm test )
+    ( cd "${src_staging_dir}/products/userale" && pnpm install && pnpm build && pnpm -r test )
     built_dir="${src_staging_dir}/products/userale/packages/flagon-userale/build"
 elif [ -d "${src_staging_dir}/packages/flagon-userale" ]; then
-    ( cd "${src_staging_dir}" && pnpm install && pnpm build && pnpm test )
+    ( cd "${src_staging_dir}" && pnpm install && pnpm build && pnpm -r test )
     built_dir="${src_staging_dir}/packages/flagon-userale/build"
 else
     ( cd "${src_staging_dir}" && pnpm install && pnpm build && pnpm test )
@@ -232,15 +220,18 @@ cp "${src_staging_dir}/NOTICE" "${bin_staging_dir}/${release_name}-bin"
 ###############################################################################
 # Signatures and checksums
 
-# OSX doesn't have sha1sum, and sha256sum, even if MacPorts md5sha1sum package is installed.
-# Easy to fake it though.
-which sha1sum >/dev/null || alias sha1sum='shasum -a 1' && shopt -s expand_aliases
-which sha256sum >/dev/null || alias sha256sum='shasum -a 256' && shopt -s expand_aliases
-
 ( cd "${artifact_dir}" &&
     for a in *.tar.gz *.zip; do
-        "${GPG_BIN}" --print-md SHA512 "${a}" > "${a}.sha512"
-        "${GPG_BIN}" --armor --output "${a}.asc" --detach-sig "${a}"
+        if [ -n "${GPG_BIN}" ]; then
+            "${GPG_BIN}" --print-md SHA512 "${a}" > "${a}.sha512"
+        elif command -v sha512sum >/dev/null 2>&1; then
+            sha512sum "${a}" > "${a}.sha512"
+        else
+            shasum -a 512 "${a}" > "${a}.sha512"
+        fi
+        if [ -z "${dry_run}" ]; then
+            "${GPG_BIN}" --armor --output "${a}.asc" --detach-sig "${a}"
+        fi
     done
 )
 
@@ -249,11 +240,11 @@ which sha256sum >/dev/null || alias sha256sum='shasum -a 256' && shopt -s expand
 
 if [ -z "${dry_run}" ] && [ -n "${APACHE_DIST_SVN_DIR}" ] ; then (
   cd "${APACHE_DIST_SVN_DIR}"
-  [ -d "${artifact_name}" ] && ( svn --non-interactive revert -R "${artifact_name}"; svn --non-interactive rm --force "${artifact_name}"; rm -rf "${artifact_name}" )
-  cp -r "${artifact_dir}" "${artifact_name}"
-  svn --non-interactive add "${artifact_name}"
+  [ -d "${rc_dir_name}" ] && ( svn --non-interactive revert -R "${rc_dir_name}"; svn --non-interactive rm --force "${rc_dir_name}"; rm -rf "${rc_dir_name}" )
+  cp -r "${artifact_dir}" "${rc_dir_name}"
+  svn --non-interactive add "${rc_dir_name}"
   )
-  artifact_dir="${APACHE_DIST_SVN_DIR}/${artifact_name}"
+  artifact_dir="${APACHE_DIST_SVN_DIR}/${rc_dir_name}"
 fi
 
 ###############################################################################
